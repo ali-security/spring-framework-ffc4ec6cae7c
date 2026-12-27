@@ -68,6 +68,52 @@ public class DefaultMessageCodesResolverTests {
 				"errorCode" })));
 	}
 
+	@Test  // gh-37642
+	public void shouldResolveIndexedFieldMessageCodeWithMaxNumberOfKeys() throws Exception {
+		String[] codes = resolver.resolveMessageCodes("errorCode", "objectName", "a[0][1][2][3][4][5][6][7]", null);
+		assertThat(codes, is(equalTo(new String[] {
+				"errorCode.objectName.a[0][1][2][3][4][5][6][7]",
+				"errorCode.objectName.a[0][1][2][3][4][5][6]",
+				"errorCode.objectName.a[0][1][2][3][4][5]",
+				"errorCode.objectName.a[0][1][2][3][4]",
+				"errorCode.objectName.a[0][1][2][3]",
+				"errorCode.objectName.a[0][1][2]",
+				"errorCode.objectName.a[0][1]",
+				"errorCode.objectName.a[0]",
+				"errorCode.objectName.a",
+				"errorCode.a[0][1][2][3][4][5][6][7]",
+				"errorCode.a[0][1][2][3][4][5][6]",
+				"errorCode.a[0][1][2][3][4][5]",
+				"errorCode.a[0][1][2][3][4]",
+				"errorCode.a[0][1][2][3]",
+				"errorCode.a[0][1][2]",
+				"errorCode.a[0][1]",
+				"errorCode.a[0]",
+				"errorCode.a",
+				"errorCode" })));
+	}
+
+	@Test  // gh-37642
+	public void resolveMessageCodesLimitsIndexedVariants() throws Exception {
+		String field = "a" + repeat("[0]", 1000);
+		String[] codes = resolver.resolveMessageCodes("errorCode", "objectName", field, null);
+		assertThat(codes, is(equalTo(new String[] {
+				"errorCode.objectName." + field,
+				"errorCode." + field,
+				"errorCode" })));
+	}
+
+	@Test  // gh-37642
+	public void resolveMessageCodesLimitsIndexedVariantsForNestedField() throws Exception {
+		String field = "a.b" + repeat("[0]", 9);
+		String[] codes = resolver.resolveMessageCodes("errorCode", "objectName", field, null);
+		assertThat(codes, is(equalTo(new String[] {
+				"errorCode.objectName." + field,
+				"errorCode." + field,
+				"errorCode.b" + repeat("[0]", 9),
+				"errorCode" })));
+	}
+
 	@Test
 	public void shouldResolveMessageCodeWithPrefix() throws Exception {
 		resolver.setPrefix("prefix.");
@@ -157,4 +203,14 @@ public class DefaultMessageCodesResolverTests {
 				"CUSTOM-errorCode.objectName",
 				"CUSTOM-errorCode" })));
 	}
+
+
+	private static String repeat(String str, int count) {
+		StringBuilder sb = new StringBuilder(str.length() * count);
+		for (int i = 0; i < count; i++) {
+			sb.append(str);
+		}
+		return sb.toString();
+	}
+
 }

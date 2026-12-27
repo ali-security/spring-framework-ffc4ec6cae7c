@@ -701,11 +701,31 @@ public class DataBinderTests {
 	}
 
 	@Test  // gh-28147
-	public void testSetDisallowedFieldsStoresCanonicalLowercasePatterns() {
+	public void testSetDisallowedFieldsStoresCanonicalPatterns() {
 		DataBinder binder = new DataBinder(new TestBean());
 		binder.setDisallowedFields("Age", "SomeMap['KEY3']", "SPOUSE.*");
 
-		assertArrayEquals(new String[] {"age", "somemap[key3]", "spouse.*"}, binder.getDisallowedFields());
+		assertArrayEquals(new String[] {"Age", "SomeMap[KEY3]", "SPOUSE.*"}, binder.getDisallowedFields());
+	}
+
+	@Test  // CVE-2025-22233
+	public void testDisallowedFieldPatternMatchesIgnoreCase() {
+		DataBinder binder = new DataBinder(new TestBean());
+		binder.setDisallowedFields("spouse.*");
+
+		assertFalse("SPOUSE.NAME must be disallowed", binder.isAllowed("SPOUSE.NAME"));
+		assertFalse("Spouse.Name must be disallowed", binder.isAllowed("Spouse.Name"));
+		assertFalse("spouse.name must be disallowed", binder.isAllowed("spouse.name"));
+	}
+
+	@Test  // CVE-2025-22233
+	public void testGetDisallowedFieldsPreservesOriginalCase() {
+		DataBinder binder = new DataBinder(new TestBean());
+		binder.setDisallowedFields("Name", "SPOUSE.*");
+
+		String[] fields = binder.getDisallowedFields();
+		assertEquals("Name", fields[0]);
+		assertEquals("SPOUSE.*", fields[1]);
 	}
 
 	@Test  // CVE-2024-38820
@@ -716,7 +736,7 @@ public class DataBinderTests {
 			DataBinder binder = new DataBinder(new TestBean());
 			binder.setDisallowedFields("JEDI", "SOMEINTARRAY", "SPOUSE.*");
 
-			assertArrayEquals(new String[] {"jedi", "someintarray", "spouse.*"}, binder.getDisallowedFields());
+			assertArrayEquals(new String[] {"JEDI", "SOMEINTARRAY", "SPOUSE.*"}, binder.getDisallowedFields());
 		}
 		finally {
 			Locale.setDefault(original);
